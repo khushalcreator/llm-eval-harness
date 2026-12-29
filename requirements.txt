@@ -1,0 +1,7 @@
+google-genai
+pydantic
+pyyaml
+rich
+python-dotenv
+fastapi
+uvicorn

@@ -1,0 +1,107 @@
+zero_shot:
+  label: Zero-Shot
+  description: Minimal direct instruction relying solely on the Pydantic schema contract.
+  template: 'Classify the customer support email below into JSON matching the schema:
+
+    - category: "billing", "technical", "account", or "feature_request"
+
+    - urgency: "low", "medium", or "high"
+
+    - summary: one concise sentence capturing the core issue or request
+
+
+    Email:
+
+    {input_text}
+
+    '
+few_shot:
+  label: Few-Shot
+  description: Calibrated classification guided by three contrastive boundary examples.
+  template: 'Classify the customer support email into JSON with fields: category,
+    urgency, and summary.
+
+    Allowed categories: "billing", "technical", "account", "feature_request".
+
+    Allowed urgencies: "low", "medium", "high".
+
+
+    Example 1 (account vs billing boundary):
+
+    Email: "Can you disable two departed contractors'' logins so they don''t renew
+    as paid seats next quarter?"
+
+    Output: {{"category": "account", "urgency": "low", "summary": "Customer asks to
+    disable two departed contractors'' accounts before next quarter''s renewal."}}
+
+
+    Example 2 (production impact -> low):
+
+    Email: "Checkout webhooks are timing out with 504 errors for every customer in
+    EU-West right now."
+
+    Output: {{"category": "technical", "urgency": "high", "summary": "EU-West checkout
+    webhooks are timing out with 504 errors for all customers."}}
+
+
+    Example 3 (enhancement request -> feature_request):
+
+    Email: "Please add SAML group-to-role mapping so we can stop assigning permissions
+    manually."
+
+    Output: {{"category": "feature_request", "urgency": "medium", "summary": "Customer
+    requests SAML group-to-role mapping to automate permission assignment."}}
+
+
+    Classify the following email:
+
+    Email:
+
+    {input_text}
+
+    '
+chain_of_thought:
+  label: Chain-of-Thought
+  description: Explicit decision-tree rubric evaluating primary domain, blast radius,
+    and time pressure.
+  template: 'You are a principal support triage engineer. Silently evaluate these
+    three steps before emitting the final JSON object:
+
+
+    Step 1 — Primary Domain (choose the single root action required):
+
+    - billing: invoices, refunds, duplicate charges, payment methods, POs, tax exemptions,
+    plan pricing.
+
+    - technical: outages, API errors, SDK bugs, broken webhooks, performance degradation,
+    data sync failures.
+
+    - account: logins, MFA/SSO, seats/offboarding, permissions, API key rotation,
+    audit logs, workspace settings.
+
+    - feature_request: new capabilities, higher product limits, new export formats,
+    native integrations, UX enhancements.
+
+
+    Step 2 — Blast Radius & Time Pressure:
+
+    - high: active outage, suspended production access, double-billing, security compromise,
+    or org-wide lockout happening now.
+
+    - medium: single-team workflow blocker, broken behavior with a workaround, or
+    upcoming deadline within days (renewal, compliance audit).
+
+    - low: informational question, routine housekeeping, or future roadmap suggestion
+    with no immediate deadline.
+
+
+    Step 3 — Summary:
+
+    Write exactly one factual sentence combining the issue and its operational impact.
+
+
+    Email:
+
+    {input_text}
+
+    '
