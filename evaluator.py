@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timezone
@@ -77,7 +78,9 @@ def save_dataset(cases: list[dict[str, Any]], path: Path = DATASET_PATH) -> None
 
 def _render_prompt(template: str, input_text: str) -> str:
     if "{input_text}" in template:
-        return template.format(input_text=input_text)
+        # Keep escaped braces used by existing prompts without evaluating format fields.
+        replacements = {"{{": "{", "}}": "}", "{input_text}": input_text}
+        return re.sub(r"\{\{|\}\}|\{input_text\}", lambda match: replacements[match[0]], template)
     return f"{template.rstrip()}\n\nEmail:\n{input_text}"
 
 
