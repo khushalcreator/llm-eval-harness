@@ -1,10 +1,10 @@
 const API_BASE = "http://localhost:8000/api";
 
-async function request(path, options = {}) {
+async function request(path, { headers, ...options } = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {
       "Content-Type": "application/json",
-      ...(options.headers || {}),
+      ...headers,
     },
     ...options,
   });
@@ -43,9 +43,10 @@ export const api = {
     request(`/dataset/${encodeURIComponent(caseId)}`, {
       method: "DELETE",
     }),
-  runEvaluation: () =>
+  runEvaluation: (token) =>
     request("/run", {
       method: "POST",
+      headers: { "X-Eval-Run-Token": token },
     }),
   getResults: () => request("/results"),
   getRuns: () => request("/runs"),
