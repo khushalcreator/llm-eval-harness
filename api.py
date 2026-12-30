@@ -1,9 +1,10 @@
 import json
 import os
+from secrets import compare_digest
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from evaluator import (
@@ -23,9 +24,11 @@ load_dotenv()
 
 app = FastAPI(title="LLM Eval Harness API", version="1.0.0")
 
+DASHBOARD_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=DASHBOARD_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -86,7 +89,18 @@ def delete_dataset_case(case_id: str) -> dict[str, Any]:
 
 
 @app.post("/api/run")
-def run_evaluation() -> dict[str, Any]:
+def run_evaluation(request: Request) -> dict[str, Any]:
+    origins = request.headers.getlist("origin")
+    if origins and (len(origins) != 1 or origins[0] not in DASHBOARD_ORIGINS):
+        raise HTTPException(status_code=403, detail="Untrusted evaluation request origin.")
+
+    expected_token = os.getenv("EVAL_RUN_TOKEN", "").strip()
+    if not expected_token:
+        raise HTTPException(status_code=503, detail="Set EVAL_RUN_TOKEN on the backend to enable evaluations.")
+    tokens = request.headers.getlist("x-eval-run-token")
+    if len(tokens) != 1 or not compare_digest(tokens[0].encode(), expected_token.encode()):
+        raise HTTPException(status_code=403, detail="A valid evaluation token is required.")
+
     try:
         results = evaluate_all()
     except ValueError as exc:

@@ -92,7 +92,21 @@ cd d:\projects(heizen)\llm-eval-harness\frontend
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser and click **Run Evaluation** to execute a live benchmark across `zero_shot`, `few_shot`, and `chain_of_thought`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:57d11dc32688d79b2bdd36155bfd4ee1525c1443a38b2c6af263d5c4195bc876 -->
+
+Before starting the backend, generate a separate evaluation token:
+
+```cmd
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Set `EVAL_RUN_TOKEN` in the backend's `.env` to the generated value. If the backend is already running, restart it. Keep this token private and separate from `GEMINI_API_KEY`.
+
+Open `http://localhost:5173` in your browser, click **Run Evaluation**, and enter the evaluation token to run the benchmark. Direct HTTP callers must send the token in the `X-Eval-Run-Token` request header on `POST /api/run`. Browser requests with an Origin must come from `http://localhost:5173` or `http://127.0.0.1:5173`. The `python main.py` CLI does not require this token.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Tracked Metrics
 

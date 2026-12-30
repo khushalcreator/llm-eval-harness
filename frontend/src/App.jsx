@@ -5,6 +5,10 @@ import {
   Button,
   CircularProgress,
   CssBaseline,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Drawer,
   IconButton,
@@ -13,6 +17,7 @@ import {
   ListItemIcon,
   ListItemText,
   Snackbar,
+  TextField,
   ThemeProvider,
   Tooltip,
   Typography,
@@ -66,6 +71,7 @@ export default function App() {
   const [runs, setRuns] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [running, setRunning] = useState(false);
+  const [runToken, setRunToken] = useState(null);
   const [backendOnline, setBackendOnline] = useState(true);
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
 
@@ -104,10 +110,16 @@ export default function App() {
     refreshAll();
   }, [refreshAll]);
 
-  const handleRunEvaluation = useCallback(async () => {
+  const handleRunEvaluation = () => setRunToken("");
+
+  const submitEvaluation = async (event) => {
+    event.preventDefault();
+    const token = runToken?.trim();
+    if (!token || running) return;
+    setRunToken(null);
     setRunning(true);
     try {
-      const runResult = await api.runEvaluation();
+      const runResult = await api.runEvaluation(token);
       setResults(runResult);
       setRuns((prev) => [runResult, ...prev.filter((r) => r.run_id !== runResult.run_id)]);
       setActiveTab("overview");
@@ -117,7 +129,7 @@ export default function App() {
     } finally {
       setRunning(false);
     }
-  }, [notify]);
+  };
 
   const handleSelectRun = useCallback((run) => {
     setResults(run);
@@ -553,6 +565,29 @@ export default function App() {
           </Box>
         </Box>
       </Box>
+
+      <Dialog open={runToken !== null} onClose={() => setRunToken(null)} aria-labelledby="run-token-title">
+        <Box component="form" onSubmit={submitEvaluation}>
+          <DialogTitle id="run-token-title">Run Evaluation</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              fullWidth
+              required
+              margin="dense"
+              label="Evaluation token"
+              type="password"
+              autoComplete="off"
+              value={runToken ?? ""}
+              onChange={(event) => setRunToken(event.target.value)}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setRunToken(null)}>Cancel</Button>
+            <Button type="submit" disabled={!runToken?.trim()}>Run Evaluation</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
 
       <Snackbar
         open={snackbar.open}
